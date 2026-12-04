@@ -120,7 +120,7 @@ void FreeEditor(Editor * editor){
     free(editor->rectangles);
 }
 
-int main(){
+int main(void){
     InitWindow(1280,720, "Atled");
     SetWindowIcon(LoadImage("./atled.png"));
 
@@ -201,6 +201,9 @@ int main(){
 	    if (IsKeyPressed(KEY_G)){
 		for (size_t i = 0; i < editor.rec_count; i++){
 		    SbAddRec(&editor,i);
+		}
+		if (!DirectoryExists("./output")){
+		    MakeDirectory("./output");
 		}
 		FILE * output_file = fopen(TextFormat("%s", editor.output),"w");
 		int ret = fwrite(editor.sb.str,sizeof(char)*editor.sb.len,1, output_file);
