@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 #include "math.h"
@@ -6,6 +7,11 @@
 #include "atled.h"
 #include "trec.h"
 
+
+
+
+
+const char buffer[RECT_NAME_LEN];
 
 
 void CreateStringBuild(Editor * editor){
@@ -33,8 +39,8 @@ void SbAddRec(Editor * editor,size_t rec_id){
 }
 
 
-void ReadRects(){
-
+void ReadRects(Editor * editor){
+    CreateStringBuild(editor);
 }
 
 
@@ -259,8 +265,8 @@ int main(){
 		editor.first_point = (Vector2){floor((GetMouseX()-editor.texture_position.x)/editor.scale), floor((GetMouseY()-editor.texture_position.y)/editor.scale)};
 
 		
-		current_rectangle.x = editor.snap ? floor(editor.first_point.x/editor.grid_size.x)*editor.grid_size.x + editor.grid_offset.x : editor.first_point.x;
-		current_rectangle.y = editor.snap ? floor(editor.first_point.y/editor.grid_size.y)*editor.grid_size.y + editor.grid_offset.y : editor.first_point.y;
+		current_rectangle.x = editor.snap ? floor(editor.first_point.x/editor.grid_size.x)*editor.grid_size.x + (int)editor.grid_offset.x%(int)editor.grid_size.x : editor.first_point.x;
+		current_rectangle.y = editor.snap ? floor(editor.first_point.y/editor.grid_size.y)*editor.grid_size.y + (int)editor.grid_offset.y%(int)editor.grid_size.y : editor.first_point.y;
 	    }
 	    if(IsMouseButtonDown(MOUSE_BUTTON_LEFT)){
 		editor.second_point = (Vector2){floor((GetMouseX()-editor.texture_position.x)/editor.scale), floor((GetMouseY()-editor.texture_position.y)/editor.scale)};
@@ -314,15 +320,40 @@ int main(){
 	case MD_RENAME:
 	    if (editor.is_rec_selected){
 		if (IsKeyPressed(KEY_BACKSPACE) && editor.rectangles[editor.selected_rec].name_len >= 1){
-		    editor.rectangles[editor.selected_rec].name_len--;
-		    editor.rectangles[editor.selected_rec].name[editor.rectangles[editor.selected_rec].name_len] = '\0';
+		    if (IsKeyDown(KEY_LEFT_CONTROL)){
+			while(editor.rectangles[editor.selected_rec].name_len > 0){
+			    editor.rectangles[editor.selected_rec].name_len--;
+			    
+			    if (editor.rectangles[editor.selected_rec].name[editor.rectangles[editor.selected_rec].name_len] == '_' ||
+			    editor.rectangles[editor.selected_rec].name[editor.rectangles[editor.selected_rec].name_len-1] == ' '){
+				editor.rectangles[editor.selected_rec].name[editor.rectangles[editor.selected_rec].name_len] = '\0';
+				break;
+			    }
+			    editor.rectangles[editor.selected_rec].name[editor.rectangles[editor.selected_rec].name_len] = '\0';
+			}
+		    }
+		    else{
+			editor.rectangles[editor.selected_rec].name_len--;
+			editor.rectangles[editor.selected_rec].name[editor.rectangles[editor.selected_rec].name_len] = '\0';
+		    }		
 		}
-		char key = GetCharPressed();
+		if (IsKeyPressed(KEY_V) && IsKeyDown(KEY_LEFT_CONTROL)){
+		    const char * clip = GetClipboardText();
 
-		if ((key >= 32 && key <= 125) && editor.rectangles[editor.selected_rec].name_len < RECT_NAME_LEN-1){
-		    editor.rectangles[editor.selected_rec].name[editor.rectangles[editor.selected_rec].name_len] = key;
-		    editor.rectangles[editor.selected_rec].name_len++;
-		    editor.rectangles[editor.selected_rec].name[editor.rectangles[editor.selected_rec].name_len] = '\0';
+		    for (size_t i = 0; (editor.rectangles[editor.selected_rec].name_len + 1) < RECT_NAME_LEN-1 && (i < strlen(clip)); i++){
+			editor.rectangles[editor.selected_rec].name[editor.rectangles[editor.selected_rec].name_len] = clip[i];
+			editor.rectangles[editor.selected_rec].name_len++;
+			editor.rectangles[editor.selected_rec].name[editor.rectangles[editor.selected_rec].name_len] = '\0';
+		    }
+		}
+		else{
+		    char key = GetCharPressed();
+
+		    if ((key >= 32 && key <= 125) && editor.rectangles[editor.selected_rec].name_len < RECT_NAME_LEN-1){
+			editor.rectangles[editor.selected_rec].name[editor.rectangles[editor.selected_rec].name_len] = key;
+			editor.rectangles[editor.selected_rec].name_len++;
+			editor.rectangles[editor.selected_rec].name[editor.rectangles[editor.selected_rec].name_len] = '\0';
+		    }
 		}
 	    }
 	    else{
